@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <base target="_self">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enquetes Anônimas</title>
+    <meta name="description" content="Crie e participe de enquetes anônimas com seus amigos. Votação 100% anônima e resultados em tempo real.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: "#f0f9ff",
+                            100: "#e0f2fe",
+                            500: "#0ea5e9",
+                            600: "#0284c7",
+                            700: "#0369a1",
+                        },
+                        secondary: {
+                            500: "#8b5cf6",
+                            600: "#7c3aed",
+                        }
+                    },
+                    fontFamily: {
+                        "inter": ["Inter", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: "Inter", sans-serif;
+        }
+        
+        .poll-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .poll-card:hover {
+            transform: translateY(-4px);
+        }
+        
+        .option-bar {
+            transition: width 0.5s ease;
+        }
+        
+        .vote-animation {
+            animation: pulse 0.5s ease;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50 font-inter">
+    <!-- Header/Navigation -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <nav class="container mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
+                        <i class="fas fa-user-secret text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Enquetes Anônimas</h1>
+                        <p class="text-sm text-gray-500">Vote sem medo de ser julgado</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button id="createPollBtn" class="bg-primary-500 hover:bg-primary-600 text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Criar Enquete
+                    </button>
+                    <button id="loginBtn" class="text-gray-700 hover:text-primary-600 font-medium py-2 px-3 rounded-lg transition-colors">
+                        <i class="fas fa-user mr-2"></i>Entrar
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <section class="mb-12 text-center">
+            <h2 class="text-4xl font-bold text-gray-800 mb-4">Enquetes 100% Anônimas</h2>
+            <p class="text-lg text-gray-600 max-w-2xl mx-auto mb-8">
+                Crie perguntas divertidas, polêmicas ou curiosas e receba respostas anônimas dos seus amigos. 
+                Perfeito para grupos de amigos, salas de aula ou equipes de trabalho.
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center mb-4 mx-auto">
+                        <i class="fas fa-user-shield text-primary-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-800 mb-2">Totalmente Anônimo</h3>
+                    <p class="text-gray-600">Ninguém sabe quem votou em quem. Sua identidade está protegida.</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center mb-4 mx-auto">
+                        <i class="fas fa-chart-pie text-primary-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-800 mb-2">Resultados em Tempo Real</h3>
+                    <p class="text-gray-600">Veja os resultados atualizados conforme as pessoas votam.</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center mb-4 mx-auto">
+                        <i class="fas fa-users text-primary-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-800 mb-2">Para Grupos</h3>
+                    <p class="text-gray-600">Compartilhe o link com seus amigos e veja as respostas da turma.</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Polls Section -->
+        <section>
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-2xl font-bold text-gray-800">Enquetes Ativas</h2>
+                <div class="flex space-x-2">
+                    <button id="sortRecent" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-clock mr-2"></i>Mais Recentes
+                    </button>
+                    <button id="sortPopular" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-fire mr-2"></i>Mais Populares
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Polls Grid -->
+            <div id="pollsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Polls will be dynamically generated here -->
+            </div>
+            
+            <!-- No polls message (hidden by default) -->
+            <div id="noPollsMessage" class="text-center py-12 hidden">
+                <div class="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-poll text-gray-400 text-3xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-700 mb-2">Nenhuma enquete ativa</h3>
+                <p class="text-gray-500 mb-6">Seja o primeiro a criar uma enquete para seus amigos!</p>
+                <button id="createFirstPollBtn" class="bg-primary-500 hover:bg-primary-600 text-white font-medium py-3 px-6 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i>Criar Primeira Enquete
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-12">
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center">
+                            <i class="fas fa-user-secret text-white"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">Enquetes Anônimas</h3>
+                    </div>
+                    <p class="text-gray-300">
+                        Uma plataforma para criar e participar de enquetes anônimas com amigos, colegas de trabalho ou sala de aula.
+                    </p>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-4">Como Funciona</h4>
+                    <ul class="space-y-2 text-gray-300">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-primary-400 mr-2 mt-1"></i>
+                            <span>Crie uma pergunta e adicione opções</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-primary-400 mr-2 mt-1"></i>
+                            <span>Compartilhe o link com seus amigos</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-primary-400 mr-2 mt-1"></i>
+                            <span>Eles votam de forma anônima</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-primary-400 mr-2 mt-1"></i>
+                            <span>Veja os resultados em tempo real</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-4">Contato</h4>
+                    <p class="text-gray-300 mb-4">Tem alguma sugestão ou encontrou um problema?</p>
+                    <div class="flex space-x-4">
+                        <a href="https://instagram.com/peferson.mniz" target="_blank" class="w-10 h-10 rounded-full bg-gray-700 hover:bg-primary-600 flex items-center justify-center transition-colors">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-6 text-center text-gray-400">
+                <p>&copy; 2025 Enquetes Anônimas. Todos os direitos reservados.</p>
+                <p class="text-sm mt-2">Desenvolvido por Peferson M.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Create Poll Modal -->
+    <div id="createPollModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Criar Nova Enquete</h3>
+                    <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form id="pollForm">
+                    <div class="mb-6">
+                        <label for="pollQuestion" class="block text-gray-700 font-medium mb-2">Pergunta da Enquete</label>
+                        <input type="text" id="pollQuestion" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Ex: Quem é o mais bonito da sala?" required>
+                        <p class="text-sm text-gray-500 mt-1">Faça uma pergunta divertida ou polêmica</p>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-gray-700 font-medium mb-2">Opções de Resposta</label>
+                        <div id="optionsContainer">
+                            <div class="flex mb-3">
+                                <input type="text" class="option-input flex-grow px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Opção 1" required>
+                                <button type="button" class="remove-option-btn ml-2 text-red-500 hover:text-red-700 hidden">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex mb-3">
+                                <input type="text" class="option-input flex-grow px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Opção 2" required>
+                                <button type="button" class="remove-option-btn ml-2 text-red-500 hover:text-red-700 hidden">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <button type="button" id="addOptionBtn" class="mt-2 text-primary-600 hover:text-primary-800 font-medium">
+                            <i class="fas fa-plus mr-1"></i>Adicionar outra opção
+                        </button>
+                        <p class="text-sm text-gray-500 mt-1">Mínimo 2 opções, máximo 6 opções</p>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label for="pollExpiry" class="block text-gray-700 font-medium mb-2">Enquete válida por</label>
+                        <select id="pollExpiry" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                            <option value="1">1 dia</option>
+                            <option value="3" selected>3 dias</option>
+                            <option value="7">7 dias</option>
+                            <option value="30">30 dias</option>
+                            <option value="0">Sem prazo (até eu remover)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-4">
+                        <button type="button" id="cancelPollBtn" class="px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors">
+                            <i class="fas fa-check mr-2"></i>Criar Enquete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Acesso de Administrador</h3>
+                    <button id="closeLoginModalBtn" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="mb-6">
+                    <p class="text-gray-600 mb-4">
+                        Para criar enquetes, você precisa de uma senha de administrador fornecida pelo criador do site.
+                    </p>
+                    
+                    <div class="mb-4">
+                        <label for="adminPassword" class="block text-gray-700 font-medium mb-2">Senha de Administrador</label>
+                        <input type="password" id="adminPassword" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Digite a senha">
+                    </div>
+                    
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-exclamation-triangle text-yellow-400"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm text-yellow-700">
+                                    Apenas pessoas autorizadas podem criar enquetes. Se você não tem a senha, peça ao administrador do site.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="cancelLoginBtn" class="px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="submitLoginBtn" class="px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors">
+                        <i class="fas fa-lock mr-2"></i>Entrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Results Modal -->
+    <div id="resultsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="resultsTitle" class="text-xl font-bold text-gray-800">Resultados da Enquete</h3>
+                    <button id="closeResultsModalBtn" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="mb-6">
+                    <p id="resultsQuestion" class="text-lg text-gray-700 mb-2"></p>
+                    <div class="flex items-center text-gray-500 text-sm">
+                        <i class="fas fa-users mr-1"></i>
+                        <span id="totalVotes">0 votos</span>
+                        <span class="mx-2">•</span>
+                        <i class="fas fa-user-secret mr-1"></i>
+                        <span>Votação anônima</span>
+                    </div>
+                </div>
+                
+                <div id="resultsContainer" class="space-y-4 mb-8">
+                    <!-- Results will be dynamically generated here -->
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h4 class="font-bold text-gray-700 mb-2">Como compartilhar esta enquete</h4>
+                    <div class="flex items-center">
+                        <input type="text" id="shareUrl" class="flex-grow px-4 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" readonly>
+                        <button id="copyUrlBtn" class="bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-r-lg transition-colors">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">Compartilhe este link para que seus amigos possam votar</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Define data at the beginning
+        const pollsData = [];
+
+        
+        // Track user votes to prevent multiple votes on the same poll
+        const userVotes = JSON.parse(localStorage.getItem("userVotes")) || {};
+        
+        // Check if user is logged in as admin
+        let isAdmin = localStorage.getItem("isAdmin") === "true";
+        
+        // DOM Elements
+        const pollsContainer = document.getElementById("pollsContainer");
+        const noPollsMessage = document.getElementById("noPollsMessage");
+        const createPollBtn = document.getElementById("createPollBtn");
+        const createFirstPollBtn = document.getElementById("createFirstPollBtn");
+        const createPollModal = document.getElementById("createPollModal");
+        const closeModalBtn = document.getElementById("closeModalBtn");
+        const cancelPollBtn = document.getElementById("cancelPollBtn");
+        const pollForm = document.getElementById("pollForm");
+        const optionsContainer = document.getElementById("optionsContainer");
+        const addOptionBtn = document.getElementById("addOptionBtn");
+        const loginBtn = document.getElementById("loginBtn");
+        const loginModal = document.getElementById("loginModal");
+        const closeLoginModalBtn = document.getElementById("closeLoginModalBtn");
+        const cancelLoginBtn = document.getElementById("cancelLoginBtn");
+        const submitLoginBtn = document.getElementById("submitLoginBtn");
+        const adminPasswordInput = document.getElementById("adminPassword");
+        const resultsModal = document.getElementById("resultsModal");
+        const closeResultsModalBtn = document.getElementById("closeResultsModalBtn");
+        const resultsTitle = document.getElementById("resultsTitle");
+        const resultsQuestion = document.getElementById("resultsQuestion");
+        const totalVotesElement = document.getElementById("totalVotes");
+        const resultsContainer = document.getElementById("resultsContainer");
+        const shareUrlInput = document.getElementById("shareUrl");
+        const copyUrlBtn = document.getElementById("copyUrlBtn");
+        const sortRecentBtn = document.getElementById("sortRecent");
+        const sortPopularBtn = document.getElementById("sortPopular");
+        
+        // Initialize the page
+        document.addEventListener("DOMContentLoaded", function() {
+            renderPolls();
+            updateLoginButton();
+            
+            // Show/hide no polls message
+            if (pollsData.length === 0) {
+                noPollsMessage.classList.remove("hidden");
+                pollsContainer.classList.add("hidden");
+            } else {
+                noPollsMessage.classList.add("hidden");
+                pollsContainer.classList.remove("hidden");
+            }
+        });
+        
+        // Render polls to the page
+        function renderPolls() {
+            pollsContainer.innerHTML = "";
+            
+            pollsData.forEach(poll => {
+                const pollElement = createPollElement(poll);
+                pollsContainer.appendChild(pollElement);
+            });
+        }
+        
+        // Create a poll element
+        function createPollElement(poll) {
+            const hasVoted = userVotes[poll.id] !== undefined;
+            const maxVotes = Math.max(...poll.options.map(option => option.votes));
+            
+            const pollElement = document.createElement("div");
+            pollElement.className = "poll-card bg-white rounded-xl shadow-sm border border-gray-100 p-6";
+            pollElement.dataset.pollId = poll.id;
+            
+            // Calculate days remaining
+            const daysRemaining = poll.expiresIn;
+            let daysText = "";
+            let daysColor = "";
+            
+            if (daysRemaining === 0) {
+                daysText = "Sem prazo";
+                daysColor = "text-gray-500";
+            } else if (daysRemaining === 1) {
+                daysText = "Último dia!";
+                daysColor = "text-red-500";
+            } else if (daysRemaining <= 3) {
+                daysText = `${daysRemaining} dias restantes`;
+                daysColor = "text-yellow-500";
+            } else {
+                daysText = `${daysRemaining} dias restantes`;
+                daysColor = "text-green-500";
+            }
+            
+            pollElement.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">${poll.question}</h3>
+                    <span class="text-xs font-medium px-2 py-1 rounded-full bg-gray-100 ${daysColor}">${daysText}</span>
+                </div>
+                
+                <div class="mb-6">
+                    ${poll.options.map(option => {
+                        const percentage = poll.totalVotes > 0 ? Math.round((option.votes / poll.totalVotes) * 100) : 0;
+                        const width = hasVoted ? `${percentage}%` : "0%";
+                        const barColor = hasVoted ? "bg-primary-500" : "bg-gray-200";
+                        
+                        return `
+                        <div class="mb-3">
+                            <div class="flex justify-between mb-1">
+                                <span class="font-medium text-gray-700">${option.text}</span>
+                                ${hasVoted ? `<span class="font-bold text-gray-800">${percentage}%</span>` : ""}
+                            </div>
+                            <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full ${barColor} option-bar" style="width: ${width}"></div>
+                            </div>
+                            ${hasVoted ? `<div class="text-xs text-gray-500 mt-1">${option.votes} votos</div>` : ""}
+                        </div>
+                        `;
+                    }).join("")}
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <div class="text-sm text-gray-500">
+                        <i class="fas fa-users mr-1"></i>
+                        <span>${poll.totalVotes} votos</span>
+                        <span class="mx-2">•</span>
+                        <i class="fas fa-user-secret mr-1"></i>
+                        <span>Anônimo</span>
+                    </div>
+                    
+                    <div class="flex space-x-2">
+                        ${hasVoted ? 
+                            `<button class="view-results-btn px-4 py-2 bg-primary-100 hover:bg-primary-200 text-primary-700 font-medium rounded-lg transition-colors">
+                                <i class="fas fa-chart-bar mr-2"></i>Ver Resultados
+                            </button>` : 
+                            `<button class="vote-btn px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors">
+                                <i class="fas fa-vote-yea mr-2"></i>Votar
+                            </button>`
+                        }
+                    </div>
+                </div>
+                
+                ${!hasVoted ? `
+                <div class="vote-options mt-4 hidden">
+                    <div class="border-t pt-4">
+                        <p class="text-gray-700 mb-3">Escolha uma opção:</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            ${poll.options.map(option => `
+                                <button class="option-btn px-4 py-3 border border-gray-300 hover:border-primary-500 hover:bg-primary-50 text-gray-700 font-medium rounded-lg transition-colors" data-option-id="${option.id}">
+                                    ${option.text}
+                                </button>
+                            `).join("")}
+                        </div>
+                    </div>
+                </div>
+                ` : ""}
+            `;
+            
+            // Add event listeners
+            if (hasVoted) {
+                const viewResultsBtn = pollElement.querySelector(".view-results-btn");
+                viewResultsBtn.addEventListener("click", () => showResults(poll));
+            } else {
+                const voteBtn = pollElement.querySelector(".vote-btn");
+                const voteOptions = pollElement.querySelector(".vote-options");
+                const optionBtns = pollElement.querySelectorAll(".option-btn");
+                
+                voteBtn.addEventListener("click", () => {
+                    voteOptions.classList.toggle("hidden");
+                });
+                
+                optionBtns.forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const optionId = parseInt(btn.dataset.optionId);
+                        voteOnPoll(poll.id, optionId, pollElement);
+                    });
+                });
+            }
+            
+            return pollElement;
+        }
+        
+        // Vote on a poll
+        function voteOnPoll(pollId, optionId, pollElement) {
+            // Find the poll
+            const pollIndex = pollsData.findIndex(p => p.id === pollId);
+            if (pollIndex === -1) return;
+            
+            const poll = pollsData[pollIndex];
+            
+            // Find the option
+            const optionIndex = poll.options.findIndex(o => o.id === optionId);
+            if (optionIndex === -1) return;
+            
+            // Check if user already voted
+            if (userVotes[pollId] !== undefined) {
+                alert("Você já votou nesta enquete!");
+                return;
+            }
+            
+            // Record the vote
+            poll.options[optionIndex].votes++;
+            poll.totalVotes++;
+            
+            // Save user vote
+            userVotes[pollId] = optionId;
+            localStorage.setItem("userVotes", JSON.stringify(userVotes));
+            
+            // Update UI with animation
+            pollElement.classList.add("vote-animation");
+            
+            // Replace vote button with results button
+            const voteBtn = pollElement.querySelector(".vote-btn");
+            const voteOptions = pollElement.querySelector(".vote-options");
+            
+            voteBtn.innerHTML = `<i class="fas fa-chart-bar mr-2"></i>Ver Resultados`;
+            voteBtn.className = "view-results-btn px-4 py-2 bg-primary-100 hover:bg-primary-200 text-primary-700 font-medium rounded-lg transition-colors";
+            voteBtn.addEventListener("click", () => showResults(poll));
+            
+            // Hide vote options
+            if (voteOptions) {
+                voteOptions.classList.add("hidden");
+            }
+            
+            // Update the bars with animation
+            setTimeout(() => {
+                const maxVotes = Math.max(...poll.options.map(option => option.votes));
+                
+                poll.options.forEach((option, idx) => {
+                    const percentage = Math.round((option.votes / poll.totalVotes) * 100);
+                    const bar = pollElement.querySelectorAll(".option-bar")[idx];
+                    const percentageText = pollElement.querySelectorAll(".font-bold.text-gray-800")[idx];
+                    const votesText = pollElement.querySelectorAll(".text-xs.text-gray-500")[idx];
+                    
+                    // Animate the bar
+                    bar.style.width = `${percentage}%`;
+                    bar.classList.remove("bg-gray-200");
+                    bar.classList.add("bg-primary-500");
+                    
+                    // Update percentage text
+                    if (percentageText) {
+                        percentageText.textContent = `${percentage}%`;
+                    }
+                    
+                    // Update votes text
+                    if (votesText) {
+                        votesText.textContent = `${option.votes} votos`;
+                    }
+                });
+                
+                // Remove animation class
+                setTimeout(() => {
+                    pollElement.classList.remove("vote-animation");
+                }, 500);
+                
+            }, 300);
+            
+            // Show thank you message
+            const thankYouMsg = document.createElement("div");
+            thankYouMsg.className = "mt-4 p-3 bg-green-50 border border-green-200 rounded-lg";
+            thankYouMsg.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                    <span class="text-green-700 font-medium">Seu voto foi registrado anonimamente!</span>
+                </div>
+            `;
+            
+            const pollFooter = pollElement.querySelector(".flex.justify-between.items-center");
+            pollFooter.parentNode.insertBefore(thankYouMsg, pollFooter.nextSibling);
+            
+            // Remove thank you message after 5 seconds
+            setTimeout(() => {
+                thankYouMsg.remove();
+            }, 5000);
+        }
+        
+        // Show poll results
+        function showResults(poll) {
+            resultsTitle.textContent = "Resultados da Enquete";
+            resultsQuestion.textContent = poll.question;
+            totalVotesElement.textContent = `${poll.totalVotes} votos`;
+            
+            // Generate share URL
+            const currentUrl = window.location.origin + window.location.pathname;
+            shareUrlInput.value = `${currentUrl}?poll=${poll.id}`;
+            
+            // Clear previous results
+            resultsContainer.innerHTML = "";
+            
+            // Add results
+            poll.options.forEach(option => {
+                const percentage = poll.totalVotes > 0 ? Math.round((option.votes / poll.totalVotes) * 100) : 0;
+                
+                const resultElement = document.createElement("div");
+                resultElement.className = "result-item";
+                resultElement.innerHTML = `
+                    <div class="flex justify-between mb-1">
+                        <span class="font-medium text-gray-700">${option.text}</span>
+                        <span class="font-bold text-gray-800">${percentage}% (${option.votes} votos)</span>
+                    </div>
+                    <div class="h-4 bg-gray-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-primary-500" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                
+                resultsContainer.appendChild(resultElement);
+            });
+            
+            // Show modal
+            resultsModal.classList.remove("hidden");
+        }
+        
+        // Create a new poll
+        function createNewPoll(question, options, expiresIn) {
+            const newPoll = {
+                "id": pollsData.length > 0 ? Math.max(...pollsData.map(p => p.id)) + 1 : 1,
+                "question": question,
+                "options": options.map((text, index) => ({
+                    "id": index + 1,
+                    "text": text,
+                    "votes": 0
+                })),
+                "totalVotes": 0,
+                "createdAt": new Date().toISOString().split("T")[0],
+                "expiresIn": parseInt(expiresIn),
+                "createdBy": "Peferson M."
+            };
+            
+            pollsData.unshift(newPoll);
+            renderPolls();
+            
+            // Hide no polls message if it was showing
+            noPollsMessage.classList.add("hidden");
+            pollsContainer.classList.remove("hidden");
+            
+            // Show success message
+            alert("Enquete criada com sucesso! Compartilhe o link com seus amigos.");
+        }
+        
+        // Update login button text
+        function updateLoginButton() {
+            if (isAdmin) {
+                loginBtn.innerHTML = `<i class="fas fa-user-check mr-2"></i>Admin`;
+                loginBtn.classList.remove("text-gray-700");
+                loginBtn.classList.add("text-primary-600");
+            } else {
+                loginBtn.innerHTML = `<i class="fas fa-user mr-2"></i>Entrar`;
+                loginBtn.classList.remove("text-primary-600");
+                loginBtn.classList.add("text-gray-700");
+            }
+        }
+        
+        // Event Listeners
+        createPollBtn.addEventListener("click", () => {
+            if (!isAdmin) {
+                loginModal.classList.remove("hidden");
+                return;
+            }
+            createPollModal.classList.remove("hidden");
+        });
+        
+        createFirstPollBtn.addEventListener("click", () => {
+            if (!isAdmin) {
+                loginModal.classList.remove("hidden");
+                return;
+            }
+            createPollModal.classList.remove("hidden");
+        });
+        
+        closeModalBtn.addEventListener("click", () => {
+            createPollModal.classList.add("hidden");
+        });
+        
+        cancelPollBtn.addEventListener("click", () => {
+            createPollModal.classList.add("hidden");
+        });
+        
+        // Add option button
+        addOptionBtn.addEventListener("click", () => {
+            const optionCount = optionsContainer.querySelectorAll(".option-input").length;
+            
+            if (optionCount >= 6) {
+                alert("Máximo de 6 opções permitidas");
+                return;
+            }
+            
+            const optionDiv = document.createElement("div");
+            optionDiv.className = "flex mb-3";
+            optionDiv.innerHTML = `
+                <input type="text" class="option-input flex-grow px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Opção ${optionCount + 1}" required>
+                <button type="button" class="remove-option-btn ml-2 text-red-500 hover:text-red-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            optionsContainer.appendChild(optionDiv);
+            
+            // Add event listener to remove button
+            const removeBtn = optionDiv.querySelector(".remove-option-btn");
+            removeBtn.addEventListener("click", () => {
+                if (optionsContainer.querySelectorAll(".option-input").length > 2) {
+                    optionDiv.remove();
+                } else {
+                    alert("É necessário ter pelo menos 2 opções");
+                }
+            });
+        });
+        
+        // Add remove functionality to initial option buttons
+        document.querySelectorAll(".remove-option-btn").forEach(btn => {
+            btn.addEventListener("click", function() {
+                const optionDiv = this.parentElement;
+                if (optionsContainer.querySelectorAll(".option-input").length > 2) {
+                    optionDiv.remove();
+                } else {
+                    alert("É necessário ter pelo menos 2 opções");
+                }
+            });
+        });
+        
+        // Form submission
+        pollForm.addEventListener("submit", function(e) {
+            e.preventDefault();
+            
+            const question = document.getElementById("pollQuestion").value.trim();
+            const optionInputs = document.querySelectorAll(".option-input");
+            const options = Array.from(optionInputs)
+                .map(input => input.value.trim())
+                .filter(value => value !== "");
+            
+            const expiresIn = document.getElementById("pollExpiry").value;
+            
+            if (question === "") {
+                alert("Por favor, digite uma pergunta");
+                return;
+            }
+            
+            if (options.length < 2) {
+                alert("É necessário pelo menos 2 opções");
+                return;
+            }
+            
+            createNewPoll(question, options, expiresIn);
+            createPollModal.classList.add("hidden");
+            pollForm.reset();
+            
+            // Reset to 2 options
+            while (optionsContainer.children.length > 2) {
+                optionsContainer.lastChild.remove();
+            }
+            
+            // Reset the first two inputs
+            const initialInputs = optionsContainer.querySelectorAll(".option-input");
+            initialInputs[0].value = "";
+            initialInputs[1].value = "";
+        });
+        
+        // Login functionality
+        loginBtn.addEventListener("click", () => {
+            if (isAdmin) {
+                // Logout
+                isAdmin = false;
+                localStorage.removeItem("isAdmin");
+                updateLoginButton();
+                alert("Você saiu do modo administrador");
+            } else {
+                loginModal.classList.remove("hidden");
+            }
+        });
+        
+        closeLoginModalBtn.addEventListener("click", () => {
+            loginModal.classList.add("hidden");
+            adminPasswordInput.value = "";
+        });
+        
+        cancelLoginBtn.addEventListener("click", () => {
+            loginModal.classList.add("hidden");
+            adminPasswordInput.value = "";
+        });
+        
+        submitLoginBtn.addEventListener("click", () => {
+            const password = adminPasswordInput.value;
+            
+            // In a real app, this would be validated on the server
+            // For demo purposes, we'll use a simple password
+            if (password === "JÕAOGULOSO") {
+                isAdmin = true;
+                localStorage.setItem("isAdmin", "true");
+                updateLoginButton();
+                loginModal.classList.add("hidden");
+                adminPasswordInput.value = "";
+                alert("Login bem-sucedido! Agora você pode criar enquetes.");
+            } else {
+                alert("Senha incorreta. Peça a senha ao administrador do site.");
+            }
+        });
+        
+        // Results modal
+        closeResultsModalBtn.addEventListener("click", () => {
+            resultsModal.classList.add("hidden");
+        });
+        
+        // Copy URL button
+        copyUrlBtn.addEventListener("click", () => {
+            shareUrlInput.select();
+            document.execCommand("copy");
+            
+            // Visual feedback
+            const originalText = copyUrlBtn.innerHTML;
+            copyUrlBtn.innerHTML = '<i class="fas fa-check"></i>';
+            copyUrlBtn.classList.remove("bg-primary-500");
+            copyUrlBtn.classList.add("bg-green-500");
+            
+            setTimeout(() => {
+                copyUrlBtn.innerHTML = originalText;
+                copyUrlBtn.classList.remove("bg-green-500");
+                copyUrlBtn.classList.add("bg-primary-500");
+            }, 2000);
+        });
+        
+        // Sort buttons
+        sortRecentBtn.addEventListener("click", () => {
+            pollsData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            renderPolls();
+            
+            // Update active button
+            sortRecentBtn.classList.add("bg-primary-50", "border-primary-300", "text-primary-700");
+            sortPopularBtn.classList.remove("bg-primary-50", "border-primary-300", "text-primary-700");
+        });
+        
+        sortPopularBtn.addEventListener("click", () => {
+            pollsData.sort((a, b) => b.totalVotes - a.totalVotes);
+            renderPolls();
+            
+            // Update active button
+            sortPopularBtn.classList.add("bg-primary-50", "border-primary-300", "text-primary-700");
+            sortRecentBtn.classList.remove("bg-primary-50", "border-primary-300", "text-primary-700");
+        });
+        
+        // Close modals when clicking outside
+        window.addEventListener("click", (e) => {
+            if (e.target === createPollModal) {
+                createPollModal.classList.add("hidden");
+            }
+            if (e.target === loginModal) {
+                loginModal.classList.add("hidden");
+                adminPasswordInput.value = "";
+            }
+            if (e.target === resultsModal) {
+                resultsModal.classList.add("hidden");
+            }
+        });
+        
+        // Check for poll ID in URL
+        function checkUrlForPoll() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const pollId = urlParams.get("poll");
+            
+            if (pollId) {
+                const poll = pollsData.find(p => p.id === parseInt(pollId));
+                if (poll) {
+                    // Small delay to ensure page is loaded
+                    setTimeout(() => showResults(poll), 500);
+                }
+            }
+        }
+        
+        // Check URL on page load
+        checkUrlForPoll();
+    </script>
+</body>
+</html>
